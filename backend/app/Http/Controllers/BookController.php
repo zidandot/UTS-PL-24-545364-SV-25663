@@ -14,8 +14,15 @@ class BookController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $userId = $request->user()->getAuthIdentifier();
+
         $books = Book::query()
             ->with('user:id,name,email')
+            ->withExists([
+                'favoritedBy as is_favorite' => function ($query) use ($userId) {
+                    $query->where('users.id', $userId);
+                },
+            ])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search')->toString();
 
