@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\BookFavoriteController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
@@ -48,4 +49,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
 
     Route::apiResource('books', BookController::class);
+    Route::post('/books/{book}/favorite', [BookFavoriteController::class, 'store']);
+    Route::delete('/books/{book}/favorite', [BookFavoriteController::class, 'destroy']);
 });

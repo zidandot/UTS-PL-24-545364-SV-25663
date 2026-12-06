@@ -84,6 +84,7 @@ export function normalizeBook(raw = {}) {
     isbn: String(raw.isbn ?? ''),
     category: String(raw.category ?? ''),
     status: normalizeBookStatus(raw.status),
+    is_favorite: Boolean(raw.is_favorite),
   }
 }
 

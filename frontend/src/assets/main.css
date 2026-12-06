@@ -263,6 +263,19 @@ svg {
   background: var(--color-danger-soft);
 }
 
+.favorite-btn {
+  white-space: nowrap;
+}
+
+.favorite-btn--active {
+  color: #be123c;
+}
+
+.favorite-btn--active:hover:not(:disabled) {
+  color: #9f1239;
+  background: #fff1f2;
+}
+
 .text-btn:disabled {
   opacity: 0.4;
 }
@@ -1108,7 +1121,7 @@ svg {
 }
 
 .col-actions {
-  width: 104px;
+  width: 170px;
   text-align: right !important;
 }
 
