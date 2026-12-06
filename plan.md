@@ -19,9 +19,12 @@ dari file dan perintah yang disebutkan tanpa membuka langkah berikutnya.
    Jalankan `cd backend; php artisan test --filter=BookFavoriteTest`. Selesai
    jika suite favorit hijau, termasuk batas 3, duplikat, isolasi akun, dan
    autentikasi; gagal jika ada assertion gagal.
-5. **Menghubungkan UI dan menyerahkan bukti** — commit `feat: add favorites to dashboard and report`.
-   Jalankan `docker compose up -d --build`, verifikasi favorit dari dashboard,
-   lalu `docker compose exec backend php artisan test --filter=BookFavoriteTest`.
-   Selesai jika tombol dashboard mengirim perubahan dan bukti tes merah/hijau,
-   fitur berjalan, serta urutan commit tercantum di PDF; gagal jika UI/API atau
-   bukti tidak dapat diverifikasi.
+5. **Menghubungkan UI** — commit `feat: add favorites to dashboard`.
+   Jalankan `npm run build`, `docker compose up -d --build`, terapkan migrasi,
+   lalu verifikasi tombol dan filter dari dashboard. Tes PHPUnit memakai
+   konfigurasi SQLite lokal, bukan database layanan Compose. Selesai jika UI
+   dan API bekerja; gagal jika build atau interaksi UI tidak bekerja.
+6. **Menyiapkan bukti laporan** — commit `docs: add P11b report evidence`.
+   Selesai jika PDF memuat screenshot tes merah/hijau, screenshot dashboard,
+   urutan log commit langkah 1–5, serta usulan AI yang ditolak beserta alasan;
+   gagal jika file atau bukti tersebut tidak tersedia.
