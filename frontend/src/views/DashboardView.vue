@@ -4,9 +4,11 @@ import BookFormModal from '@/components/BookFormModal.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import {
+  addBookFavorite,
   createBook,
   deleteBook,
   fetchBooks,
+  removeBookFavorite,
   updateBook,
 } from '@/services/bookService'
 import { useAuthStore } from '@/stores/auth'
@@ -22,6 +24,8 @@ const loadError = ref('')
 
 const search = ref('')
 const statusFilter = ref('all')
+const favoritesOnly = ref(false)
+const favoriteBusyId = ref(null)
 
 const alert = ref(null)
 let alertTimer = null
@@ -61,12 +65,19 @@ const filteredBooks = computed(() =>
   books.value.filter((book) => {
     const matchStatus =
       statusFilter.value === 'all' || book.status === statusFilter.value
-    return matchStatus && matchesSearch(book, search.value)
+    return (
+      matchStatus &&
+      (!favoritesOnly.value || book.is_favorite) &&
+      matchesSearch(book, search.value)
+    )
   }),
 )
 
 const hasActiveFilters = computed(
-  () => search.value.trim() !== '' || statusFilter.value !== 'all',
+  () =>
+    search.value.trim() !== '' ||
+    statusFilter.value !== 'all' ||
+    favoritesOnly.value,
 )
 
 function showAlert(type, message) {
@@ -100,6 +111,29 @@ async function loadBooks({ silent = false } = {}) {
 function resetFilters() {
   search.value = ''
   statusFilter.value = 'all'
+  favoritesOnly.value = false
+}
+
+async function toggleFavorite(book) {
+  if (!hasId(book) || favoriteBusyId.value !== null) return
+
+  favoriteBusyId.value = book.id
+
+  try {
+    if (book.is_favorite) {
+      await removeBookFavorite(book.id)
+      showAlert('success', `Buku “${book.title}” dihapus dari favorit.`)
+    } else {
+      await addBookFavorite(book.id)
+      showAlert('success', `Buku “${book.title}” ditambahkan ke favorit.`)
+    }
+
+    await loadBooks({ silent: true })
+  } catch (error) {
+    showAlert('danger', extractErrorMessage(error, 'Gagal memperbarui favorit.'))
+  } finally {
+    favoriteBusyId.value = null
+  }
 }
 
 function openCreate() {
@@ -211,7 +245,7 @@ onBeforeUnmount(() => clearTimeout(alertTimer))
         <p class="eyebrow">Dashboard</p>
         <h1>Koleksi Buku</h1>
         <p class="page-subtitle">
-          Kelola seluruh data buku perpustakaan dan pantau status peminjamannya.
+          Kelola katalog dan simpan hingga 3 buku sebagai favorit pribadi.
         </p>
       </div>
       <div class="page-actions">
@@ -350,6 +384,15 @@ onBeforeUnmount(() => clearTimeout(alertTimer))
 
           <button
             type="button"
+            class="btn btn--secondary"
+            :aria-pressed="favoritesOnly"
+            @click="favoritesOnly = !favoritesOnly"
+          >
+            {{ favoritesOnly ? 'Semua Buku' : 'Favorit Saya' }}
+          </button>
+
+          <button
+            type="button"
             class="icon-btn refresh-btn"
             :disabled="loading"
             title="Muat ulang data"
@@ -464,6 +507,17 @@ onBeforeUnmount(() => clearTimeout(alertTimer))
                   <div class="row-actions">
                     <button
                       type="button"
+                      class="text-btn favorite-btn"
+                      :class="{ 'favorite-btn--active': book.is_favorite }"
+                      :disabled="!hasId(book) || favoriteBusyId === book.id"
+                      :aria-label="book.is_favorite ? `Hapus ${book.title} dari favorit` : `Tambahkan ${book.title} ke favorit`"
+                      :aria-pressed="book.is_favorite"
+                      @click="toggleFavorite(book)"
+                    >
+                      {{ book.is_favorite ? 'Favorit' : 'Favoritkan' }}
+                    </button>
+                    <button
+                      type="button"
                       class="icon-btn"
                       :title="canManage(book) ? 'Ubah buku' : 'Hanya pemilik buku yang dapat mengubah'"
                       :aria-label="`Ubah buku ${book.title}`"
@@ -524,6 +578,17 @@ onBeforeUnmount(() => clearTimeout(alertTimer))
             <div class="book-card__footer">
               <span class="book-card__number">Buku #{{ index + 1 }}</span>
               <div class="row-actions">
+                <button
+                  type="button"
+                  class="text-btn favorite-btn"
+                  :class="{ 'favorite-btn--active': book.is_favorite }"
+                  :disabled="!hasId(book) || favoriteBusyId === book.id"
+                  :aria-label="book.is_favorite ? `Hapus ${book.title} dari favorit` : `Tambahkan ${book.title} ke favorit`"
+                  :aria-pressed="book.is_favorite"
+                  @click="toggleFavorite(book)"
+                >
+                  {{ book.is_favorite ? 'Favorit' : 'Favoritkan' }}
+                </button>
                 <button
                   type="button"
                   class="text-btn"

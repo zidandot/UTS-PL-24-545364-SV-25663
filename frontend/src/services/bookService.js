@@ -48,3 +48,11 @@ export function updateBook(id, payload) {
 export function deleteBook(id) {
   return api.delete(`/books/${id}`)
 }
+
+export function addBookFavorite(id) {
+  return api.post(`/books/${id}/favorite`)
+}
+
+export function removeBookFavorite(id) {
+  return api.delete(`/books/${id}/favorite`)
+}

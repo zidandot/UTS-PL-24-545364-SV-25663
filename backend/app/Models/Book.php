@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Book extends Model
 {
@@ -37,12 +38,21 @@ class Book extends Model
         'status' => self::STATUS_AVAILABLE,
     ];
 
+    protected $casts = [
+        'is_favorite' => 'boolean',
+    ];
+
     /**
      * Get the user that registered the book.
      */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function favoritedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'book_favorites')->withTimestamps();
     }
 
     /**
