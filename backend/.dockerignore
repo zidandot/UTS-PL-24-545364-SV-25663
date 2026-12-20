@@ -2,5 +2,8 @@ vendor/
 node_modules/
 public/storage
 .env
+.env.*
+!.env.example
 .git
 storage/*.key
+tests/
