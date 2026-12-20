@@ -4,8 +4,10 @@
 
 Jika `.env` belum ada, salin `.env.example` menjadi `.env`. Isi variabel basis
 data sesuai konfigurasi aplikasi dan tetapkan `GRAFANA_ADMIN_PASSWORD` dengan
-password unik yang kuat. Jangan menimpa `.env` yang sudah ada, commit file itu,
-atau membagikan password tersebut.
+password unik yang kuat. Isi juga `APP_KEY` dengan key baru yang dibuat, misalnya
+dengan `php -r "echo 'base64:' . base64_encode(random_bytes(32)) . PHP_EOL;"`.
+Jangan menimpa `.env` yang sudah ada, commit file itu, atau membagikan nilai
+rahasianya.
 
 Jalankan semua layanan dari root repository:
 
@@ -20,6 +22,10 @@ Tunggu sampai proses scrape berjalan, lalu buka:
 - Grafana: <http://localhost:3000> (user `admin`, password dari `.env`)
 - Dashboard: **Application → Pemantauan Aplikasi Perpustakaan**
 - Prometheus alerts: <http://localhost:9090/alerts>
+
+Hanya UI frontend (8080), UI Prometheus (9090), dan UI Grafana (3000) yang
+dipublikasikan ke host. MySQL dan backend hanya dapat dijangkau di jaringan
+internal Compose; frontend meneruskan `/api` ke backend.
 
 Dashboard diprovisikan otomatis. CPU dan memori berasal dari cAdvisor;
 permintaan per detik berasal dari Nginx exporter; status backend diuji melalui
