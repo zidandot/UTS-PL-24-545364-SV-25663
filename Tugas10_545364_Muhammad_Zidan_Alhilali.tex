@@ -1,0 +1,175 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[indonesian]{babel}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue
+}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  backgroundcolor=\color{gray!8}
+}
+\renewcommand{\arraystretch}{1.2}
+\emergencystretch=3em
+
+\title{\textbf{Laporan Tugas 10}\\OWASP ZAP Baseline Scan}
+\author{Muhammad Zidan Alhilali\\NIM 545364}
+\date{20 Desember 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\clearpage
+
+\section{Tujuan dan metode}
+Aplikasi Laravel dan Vue dijalankan dengan Docker Compose pada laptop. Frontend
+dan API diperiksa sebelum scan: keduanya merespons HTTP 200. ZAP Baseline Scan
+versi 2.17.1 dijalankan dari container terhadap
+\url{http://host.docker.internal:8080/}. Baseline ini adalah pemeriksaan pasif;
+temuan versi Nginx menunjukkan fingerprint dan pemetaan CVE, bukan bukti bahwa
+eksploitasi berhasil.
+
+\begin{lstlisting}
+docker compose up -d --build
+docker run --rm -v "${PWD}:/zap/wrk/:rw" -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:8080/ -r zap-sebelum.html -I
+\end{lstlisting}
+
+\section{Ringkasan sebelum dan sesudah}
+Angka berikut adalah jumlah jenis alert pada bagian \textit{Summary of Alerts}
+ZAP, bukan jumlah URL/instance. Risiko High, Medium, dan Low turun dari 9
+menjadi 0; dua alert Informational tetap ada.
+
+\begin{center}
+\begin{tabular}{lrrl}
+\toprule
+\textbf{Risiko} & \textbf{Sebelum} & \textbf{Sesudah} & \textbf{Hasil} \\
+\midrule
+High & 1 & 0 & Diperbaiki \\
+Medium & 2 & 0 & Diperbaiki \\
+Low & 6 & 0 & Diperbaiki \\
+Informational & 2 & 2 & Tetap \\
+\midrule
+\textbf{Total jenis alert} & \textbf{11} & \textbf{2} & \textbf{9 berisiko ditutup} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Tabel temuan sebelum dan sesudah}
+\small
+\begin{tabularx}{\textwidth}{
+  >{\raggedright\arraybackslash}p{4.1cm}
+  >{\raggedright\arraybackslash}p{2.2cm}
+  c c
+  >{\raggedright\arraybackslash}X
+}
+\toprule
+\textbf{Temuan ZAP} & \textbf{Risiko} & \textbf{Sebelum} & \textbf{Sesudah} & \textbf{Tindakan/status} \\
+\midrule
+Nginx Version with Known Vulnerabilities & High & 1 & 0 & Upgrade ke Nginx 1.30.9; versi disembunyikan. \\
+CSP Header Not Set & Medium & 1 & 0 & CSP dibatasi ke sumber yang diperlukan. \\
+Missing Anti-clickjacking Header & Medium & 1 & 0 & X-Frame-Options DENY; frame-ancestors none. \\
+Cross-Origin-Embedder-Policy Missing or Invalid & Low & 1 & 0 & COEP require-corp. \\
+Cross-Origin-Opener-Policy Missing or Invalid & Low & 1 & 0 & COOP same-origin. \\
+Cross-Origin-Resource-Policy Missing or Invalid & Low & 1 & 0 & CORP same-origin. \\
+Permissions Policy Header Not Set & Low & 1 & 0 & Kamera, lokasi, mikrofon dinonaktifkan. \\
+Server Leaks Version Information & Low & 1 & 0 & Nginx version tokens dinonaktifkan. \\
+X-Content-Type-Options Header Missing & Low & 1 & 0 & nosniff ditambahkan. \\
+Modern Web Application & Informational & 1 & 1 & Klasifikasi SPA; dipertahankan. \\
+Storable and Cacheable Content & Informational & 1 & 1 & Aset frontend publik; cache dipertahankan. \\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\subsection{Temuan penting dan analisis}
+\begin{itemize}
+\item \textbf{High -- Nginx Version with Known Vulnerabilities.} Sebelum scan,
+respons mengungkapkan \texttt{nginx/1.29.8}; ZAP memetakan versi tersebut ke
+26 kerentanan yang diketahui. Fingerprinting ini membantu penyerang memilih
+serangan yang sesuai dengan versi server. Prioritas perbaikan tinggi karena
+server menghadap browser. Image diperbarui ke Nginx 1.30.9 dan
+\texttt{server\_tokens off} mencegah pengungkapan versi.
+
+\item \textbf{Medium -- CSP tidak ada.} Tanpa Content Security Policy, browser tidak
+mendapat batasan sumber skrip, koneksi, dan konten. Jika ada celah injeksi
+HTML/skrip, kode berbahaya lebih mudah dijalankan dalam origin aplikasi.
+Prioritas medium; CSP ketat ditambahkan dan diuji ulang.
+
+\item \textbf{Medium -- Header anti-clickjacking tidak ada.} Situs dapat dimuat di
+\texttt{iframe} milik situs lain dan ditutupi elemen umpan untuk mengelabui
+klik pengguna, misalnya pada layar login. Prioritas medium; respons kini
+mengirim \texttt{X-Frame-Options: DENY} dan CSP \texttt{frame-ancestors 'none'}.
+
+\item \textbf{Low -- Header browser dan versi.} Sebelum perbaikan, beberapa header
+pertahanan browser tidak ada: \texttt{X-Content-Type-Options},
+\texttt{Permissions-Policy}, COEP, COOP, dan CORP. Header ini mengurangi risiko
+MIME sniffing, pembukaan fitur browser yang tidak diperlukan, serta isolasi
+lintas-origin yang lemah. Server juga mengungkap versi Nginx. Dampaknya lebih
+kecil daripada temuan High/Medium, tetapi perbaikannya murah dan memperkuat
+defense-in-depth; semua header tersebut ditambahkan.
+\end{itemize}
+
+\section{Perbaikan dan commit}
+\begin{itemize}
+\item \texttt{frontend/Dockerfile}: Nginx diperbarui dari 1.29.8 ke 1.30.9.
+\item \texttt{frontend/nginx.conf}: versi server disembunyikan; CSP, anti-frame,
+MIME, referrer, permissions, dan cross-origin headers dikonfigurasi.
+\item \texttt{docker-compose.yml}: frontend, Prometheus, dan Grafana hanya
+dipublikasikan di loopback; endpoint lifecycle Prometheus tanpa autentikasi
+dinonaktifkan.
+\item \texttt{backend/routes/api.php}: detail kegagalan DB/cache tidak lagi
+dikembalikan ke klien; rincian tetap dicatat di log server. Regression test
+\texttt{HealthTest} lulus (9 assertions).
+\end{itemize}
+
+Perbaikan kode/config berada pada commit
+\href{https://github.com/zidandot/UTS-PL-24-545364-SV-25663/commit/18e071e71fb71ed2cf568c046b6524f3c37e7830}{\texttt{18e071e}}.
+Repository: \href{https://github.com/zidandot/UTS-PL-24-545364-SV-25663}{zidandot/UTS-PL-24-545364-SV-25663}.
+
+\section{Temuan yang dipertahankan}
+Dua alert Informational yang tersisa adalah \textit{Modern Web Application}
+(klasifikasi aplikasi SPA, bukan kerentanan) dan \textit{Storable and Cacheable
+Content}. Berkas frontend yang dapat di-cache merupakan aset publik tanpa
+rahasia; caching dipertahankan untuk performa. Tidak ada alert High, Medium,
+atau Low pada scan ulang.
+
+Transport frontend lokal masih HTTP, sesuai target scan tugas. Sebagai mitigasi
+untuk lingkungan pengembangan, port frontend hanya terikat ke loopback sehingga
+tidak dipublikasikan ke interface jaringan laptop; dokumentasi menegaskan bahwa
+deployment yang dapat diakses melalui jaringan harus menggunakan terminasi TLS
+dengan sertifikat tepercaya. TLS bukan bagian dari konfigurasi lokal ini.
+
+\section{Bukti scan}
+Perintah scan dijalankan di PowerShell. Berikut cuplikan stdout dari dua
+eksekusi ZAP:
+\begin{lstlisting}
+Sebelum: FAIL-NEW: 0  WARN-NEW: 9  PASS: 59
+Sesudah: FAIL-NEW: 0  WARN-NEW: 2  PASS: 66
+\end{lstlisting}
+Screenshot halaman \textit{Summary of Alerts} asli dari kedua laporan ZAP
+(target dan waktu scan terlihat pada gambar):
+
+\begin{center}
+\includegraphics[width=\textwidth]{Tugas10_evidence/zap-sebelum-summary.png}\\
+\small ZAP Summary of Alerts sebelum perbaikan.
+\end{center}
+
+\begin{center}
+\includegraphics[width=\textwidth]{Tugas10_evidence/zap-sesudah-summary.png}\\
+\small ZAP Summary of Alerts sesudah perbaikan.
+\end{center}
+
+\end{document}

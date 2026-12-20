@@ -23,9 +23,11 @@ Tunggu sampai proses scrape berjalan, lalu buka:
 - Dashboard: **Application → Pemantauan Aplikasi Perpustakaan**
 - Prometheus alerts: <http://localhost:9090/alerts>
 
-Hanya UI frontend (8080), UI Prometheus (9090), dan UI Grafana (3000) yang
-dipublikasikan ke host. MySQL dan backend hanya dapat dijangkau di jaringan
-internal Compose; frontend meneruskan `/api` ke backend.
+Frontend (8080), UI Prometheus (9090), dan UI Grafana (3000) hanya terikat ke
+loopback host untuk penggunaan lokal. MySQL dan backend hanya dapat dijangkau
+di jaringan internal Compose; frontend meneruskan `/api` ke backend. Untuk
+deployment yang diakses dari jaringan, terminasi TLS dengan sertifikat tepercaya
+di reverse proxy sebelum mempublikasikan layanan.
 
 Dashboard diprovisikan otomatis. CPU dan memori berasal dari cAdvisor;
 permintaan per detik berasal dari Nginx exporter; status backend diuji melalui
