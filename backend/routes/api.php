@@ -6,6 +6,7 @@ use App\Http\Controllers\BookFavoriteController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -19,7 +20,7 @@ Route::get('/health', function () {
     try {
         DB::connection()->getPdo();
     } catch (\Exception $e) {
-        $status['database'] = 'error: ' . $e->getMessage();
+        $status['database'] = 'unavailable';
         $isHealthy = false;
 
         Log::error('Health check gagal: basis data tidak dapat dihubungi', [
@@ -34,8 +35,13 @@ Route::get('/health', function () {
             throw new \Exception('Cache read/write verification failed');
         }
     } catch (\Exception $e) {
-        $status['cache'] = 'error: ' . $e->getMessage();
+        $status['cache'] = 'unavailable';
         $isHealthy = false;
+
+        Log::error('Health check gagal: cache tidak dapat digunakan', [
+            'action' => 'health_check_cache',
+            'reason' => $e->getMessage()
+        ]);
     }
 
     return response()->json([
